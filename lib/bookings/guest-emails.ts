@@ -211,7 +211,7 @@ export async function sendReleasedHoldEmails(): Promise<number> {
       });
       sent += 1;
     } catch (error) {
-      // Unclaim so the next hourly run tries again, within the lookback.
+      // Unclaim so the next cron run tries again, within the lookback.
       await prisma.booking
         .updateMany({
           where: { id: booking.id },

@@ -25,7 +25,7 @@ Most of the machinery already exists, because `/bookings/[id]` is *already* a pu
 |---|---|
 | Public unauthenticated booking page | `PUBLIC_BOOKING_DETAIL` in `lib/routes.ts:44`, short-circuited in `proxy.ts:12` |
 | Expire a lapsed payment window on read | `getBookingById` in `lib/actions/booking.actions.ts:1052` |
-| Table-wide expiry sweep | `/api/cron/cancel-expired-bookings`, hourly (`vercel.json`) |
+| Table-wide expiry sweep | `/api/cron/cancel-expired-bookings`, hourly 05:00–21:00 UTC (`vercel.json`) |
 | Staff twin of the same booking | `/bookings/[id]/desk` |
 | Status-derived guest instructions | `NextStepCard.tsx` |
 | 24h payment window + countdown | `waitingPaymentAt` + `PaymentCountdown.tsx` |
