@@ -2,7 +2,7 @@
   "crons": [
     {
       "path": "/api/cron/cancel-expired-bookings",
-      "schedule": "0 * * * *"
+      "schedule": "0 5-21 * * *"
     }
   ]
 }

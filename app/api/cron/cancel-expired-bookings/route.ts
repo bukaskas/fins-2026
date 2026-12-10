@@ -11,11 +11,14 @@ import { sendReleasedHoldEmails } from "@/lib/bookings/guest-emails";
 //   GET ${SERVER_URL}/api/cron/cancel-expired-bookings
 //   Authorization: Bearer ${CRON_SECRET}
 //
-// This endpoint is the primary guarantee — it runs hourly (see vercel.json).
+// This endpoint is the primary guarantee. It runs hourly from 05:00 to 21:00
+// UTC (07:00–23:00 Cairo in winter), not overnight: every run wakes the Neon
+// compute, and skipping the quiet hours lets it scale to zero (see vercel.json).
 // The bookings list no longer sweeps on read: doing writes plus cache
 // revalidation inside a render is unsupported in the App Router, so a booking
 // can sit in WAITING_PAYMENT for up to an hour past its deadline before this
-// flips it. In production CRON_SECRET is required; without it the endpoint
+// flips it, or until the first morning run overnight. The guest page
+// (getBookingById) still expires a lapsed window when it is opened. In production CRON_SECRET is required; without it the endpoint
 // refuses to run (open only as a dev convenience).
 export async function GET(req: Request) {
   const secret = process.env.CRON_SECRET;
