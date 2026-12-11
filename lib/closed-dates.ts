@@ -1,6 +1,7 @@
 import "server-only";
 
 import { prisma } from "@/db/prisma";
+import { invalidatePublicCalendar } from "@/lib/public-calendar";
 
 // Internal closed-date write, shared by the guarded server action
 // (closedDate.actions.ts) and system paths with no user session (the
@@ -14,4 +15,5 @@ export async function upsertClosedDate(date: Date, reason?: string) {
     create: { date: normalized, reason: reason ?? null },
     update: { reason: reason ?? null },
   });
+  invalidatePublicCalendar();
 }

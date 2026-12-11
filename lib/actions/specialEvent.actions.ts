@@ -3,6 +3,12 @@
 import { z } from "zod";
 import { prisma } from "@/db/prisma";
 import { requireCapability } from "@/lib/auth-guard";
+import { unstable_cache } from "next/cache";
+import {
+  PUBLIC_CALENDAR_REVALIDATE_SECONDS,
+  PUBLIC_CALENDAR_TAG,
+  invalidatePublicCalendar,
+} from "@/lib/public-calendar";
 import {
   DAY_USE_BOOKING_HORIZON_MONTHS,
   type DateKey,
@@ -43,6 +49,21 @@ const toDay = (row: {
   isPublic: row.isPublic,
 });
 
+// One cache entry per Cairo day; SpecialEventDay is plain strings, so it
+// survives the data cache's JSON round trip as is.
+const cachedPublicSpecialEvents = unstable_cache(
+  async (fromKey: DateKey): Promise<SpecialEventDay[]> => {
+    const toKey = addMonthsToKey(fromKey, DAY_USE_BOOKING_HORIZON_MONTHS);
+    const rows = await prisma.specialEvent.findMany({
+      where: { isPublic: true, date: { gte: utcMidnight(fromKey), lte: utcMidnight(toKey) } },
+      orderBy: { date: "asc" },
+    });
+    return rows.map(toDay);
+  },
+  ["public-special-events"],
+  { tags: [PUBLIC_CALENDAR_TAG], revalidate: PUBLIC_CALENDAR_REVALIDATE_SECONDS },
+);
+
 /**
  * Public events in the guest booking window (Cairo today → horizon). Open to
  * anyone: the guest calendar calls it before sign-in, and it only ever returns
@@ -50,13 +71,8 @@ const toDay = (row: {
  */
 export async function getPublicSpecialEvents() {
   try {
-    const fromKey = dateKeyInCairo();
-    const toKey = addMonthsToKey(fromKey, DAY_USE_BOOKING_HORIZON_MONTHS);
-    const rows = await prisma.specialEvent.findMany({
-      where: { isPublic: true, date: { gte: utcMidnight(fromKey), lte: utcMidnight(toKey) } },
-      orderBy: { date: "asc" },
-    });
-    return { success: true as const, data: rows.map(toDay) };
+    const data = await cachedPublicSpecialEvents(dateKeyInCairo());
+    return { success: true as const, data };
   } catch (error) {
     console.error("Error fetching special events:", error);
     return { success: false as const, message: "Failed to fetch special events." };
@@ -110,6 +126,7 @@ export async function saveSpecialEvent(input: SpecialEventInput) {
       create: { date, ...data },
       update: data,
     });
+    invalidatePublicCalendar();
     return { success: true as const, message: "Event saved." };
   } catch (error) {
     console.error("Error saving special event:", error);
@@ -122,6 +139,7 @@ export async function removeSpecialEvent(dateKey: DateKey) {
   if (!isDateKey(dateKey)) return { success: false as const, message: "Invalid date." };
   try {
     await prisma.specialEvent.delete({ where: { date: utcMidnight(dateKey) } });
+    invalidatePublicCalendar();
     return { success: true as const, message: "Event removed." };
   } catch (error) {
     console.error("Error removing special event:", error);

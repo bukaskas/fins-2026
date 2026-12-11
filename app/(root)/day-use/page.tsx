@@ -29,7 +29,7 @@ import Link from "next/link";
 import { StaticImageData } from "next/image";
 import Reveal from "@/components/kitesurfing/Reveal";
 import StickyReserveBar from "./StickyReserveBar";
-import { getClosedDates } from "@/lib/actions/closedDate.actions";
+import { getPublicClosedDates } from "@/lib/actions/closedDate.actions";
 import {
   RATE_LABELS,
   formatEGP,
@@ -85,7 +85,7 @@ async function DayUsePage() {
 
   // Public page: if the availability lookup fails, the page still renders and
   // simply says nothing about today rather than guessing.
-  const closed = await getClosedDates(today, today);
+  const closed = await getPublicClosedDates();
   const isFullToday =
     closed.success && closed.data.some((row) => row.date.getTime() === today.getTime());
   const availabilityKnown = closed.success;

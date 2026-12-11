@@ -14,7 +14,7 @@ import { useForm } from "@tanstack/react-form";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import { createBooking } from "@/lib/actions/booking.actions";
-import { getClosedDates } from "@/lib/actions/closedDate.actions";
+import { getPublicClosedDates } from "@/lib/actions/closedDate.actions";
 import { getPublicSpecialEvents } from "@/lib/actions/specialEvent.actions";
 import Image, { type StaticImageData } from "next/image";
 import {
@@ -499,7 +499,7 @@ function DayUseBookingForm({
 
   const loadClosedDates = React.useCallback(() => {
     setClosedDatesLoading(true);
-    getClosedDates()
+    getPublicClosedDates()
       .then((r) => {
         if (r.success) {
           setClosedDates(r.data.map((cd) => new Date(cd.date)));
