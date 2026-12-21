@@ -43,6 +43,19 @@ export const KITE_COURSES = {
 /** Beginner course water time, by format. */
 export const BEGINNER_HOURS = { group: 8, private: 6 } as const;
 
+/** Water sessions in the beginner course; the hours are split evenly across them. */
+export const BEGINNER_SESSIONS = 3;
+
+/** One beginner session's share of the course hours: "2 h", "2 h 40 min". */
+export function beginnerSessionLength(
+  format: keyof typeof BEGINNER_HOURS,
+): string {
+  const minutes = Math.round((BEGINNER_HOURS[format] * 60) / BEGINNER_SESSIONS);
+  const hours = Math.floor(minutes / 60);
+  const rest = minutes % 60;
+  return rest ? `${hours} h ${rest} min` : `${hours} h`;
+}
+
 /** Students per group lesson. */
 export const GROUP_SIZE = { min: 2, max: 4 } as const;
 

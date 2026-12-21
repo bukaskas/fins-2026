@@ -92,19 +92,16 @@ function IntroCoursePage() {
           title="How the session flows"
           steps={[
             {
-              step: "01",
               title: "Theory & safety",
               description:
                 "A short briefing on how the kite works, the wind window, and safety systems before we touch the gear.",
             },
             {
-              step: "02",
               title: "Kite control",
               description:
                 "Hands-on flying with a training kite, then progressing to a full-size kite under instructor guidance.",
             },
             {
-              step: "03",
               title: "Next steps",
               description:
                 "A clear picture of where you are and what a full beginner course would add if you decide to continue.",

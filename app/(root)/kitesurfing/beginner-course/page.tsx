@@ -15,6 +15,7 @@ import {
   CourseHero,
   CourseIntro,
   CourseLayout,
+  FlowLink,
   InfoCard,
 } from "@/components/kitesurfing/CourseDetail";
 
@@ -22,10 +23,14 @@ import {
   BEGINNER_HOURS,
   GROUP_SIZE_LABEL,
   KITE_COURSES,
+  beginnerSessionLength,
   formatCourseEGP,
 } from "@/lib/kitesurfing-courses";
 
 const course = KITE_COURSES.beginner;
+
+/* The course hours split evenly across the three sessions, by format. */
+const sessionLength = `${beginnerSessionLength("private")} private · ${beginnerSessionLength("group")} group`;
 
 function BeginnerCoursePage() {
   return (
@@ -74,49 +79,59 @@ function BeginnerCoursePage() {
           description="The beginner course is aimed at helping students experience their first water starts. It is the best option for anyone who wants to get the feeling of getting on the board and starting their first rides with the support of an instructor."
         />
 
-        <div className="grid gap-6 md:grid-cols-2">
-          <InfoCard
-            title="What you will learn"
-            items={[
-              "Kite setup, safety systems, and wind awareness",
-              "Kite control, and how to move with the kite",
-              "Body dragging skills",
-              "Water relaunch and board recovery",
-              "First board rides and water start practice",
-            ]}
-          />
-          <InfoCard
-            title="Who this course is for"
-            items={[
-              "First-time students with no previous experience",
-              "Guests who want a structured multi-session program",
-              "Riders who prefer close coaching before going solo",
-              "Friends or couples who want to learn together in a group",
-            ]}
-          />
-        </div>
-
         <CourseFlow
           title="How the course flows"
+          stepLabel="Session"
+          note={`Three sessions over ${course.length}, all of them in the water. The wind sets the exact schedule.`}
+          inWater
+          before={{
+            title: "Before you start",
+            description:
+              "Meet your instructor, get fitted for a wetsuit, harness and impact vest, and check the day's wind.",
+          }}
           steps={[
             {
-              step: "01",
-              title: "Ground skills",
+              title: "Kite control",
+              duration: sessionLength,
               description:
-                "Start with safety, equipment handling, and controlled kite flying on land.",
+                "Start with safety, equipment handling, and controlled kite flying until you can steer the kite with confidence.",
             },
             {
-              step: "02",
-              title: "Water control",
+              title: "Body dragging",
+              duration: sessionLength,
               description:
-                "Practice body dragging, relaunching the kite, and using kite power efficiently in the water.",
+                "Use the kite's power to drag yourself, relaunch the kite, and recover your board.",
             },
             {
-              step: "03",
-              title: "First rides",
+              title: "Water start",
+              duration: sessionLength,
               description:
-                "Progress to board starts and short rides with direct instructor feedback.",
+                "Put the board on your feet and get up for your first rides with direct instructor feedback.",
             },
+          ]}
+          after={{
+            title: "After the course",
+            description: (
+              <>
+                You can water start and ride short distances. Next: Take an{" "}
+                <FlowLink href="/kitesurfing/refresher-course">
+                  extra session
+                </FlowLink>{" "}
+                to learn control riding, then rent gear or come back with your
+                own on a{" "}
+                <FlowLink href="/kitesurfing#member">kiter day pass</FlowLink>.
+              </>
+            ),
+          }}
+        />
+
+        <InfoCard
+          title="Who this course is for"
+          items={[
+            "First-time students with no previous experience",
+            "Guests who want a structured multi-session program",
+            "Riders who prefer close coaching before going solo",
+            "Friends or couples who want to learn together in a group",
           ]}
         />
       </CourseLayout>
