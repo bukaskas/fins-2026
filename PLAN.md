@@ -1,7 +1,7 @@
 # Plan: Guest date-rate calendar for Day Use
 
 **Date:** 2026-09-20  
-**Status:** Stages 1–2 implemented 2026-09-30; Stage 3 partly verified; Stage 4 (end-to-end matrix, migration + backfill, release) not started  
+**Status (checked 2026-12-21):** Stages 1–2 shipped; the rate-snapshot migration is applied to the database. Stage 3 is partly verified (no screen-reader pass yet). Stage 4 (end-to-end pricing matrix and release checks) has not been run. The pricing model changed on 2026-10-13 (see the progress log), so Stage 4 must test against weekday/weekend rates and the group discount, not the original regular/peak/best-value setup.  
 **Owner-visible outcome:** On `/day-use/booking`, every available calendar day shows its adult per-person price before the guest selects it. Selecting a day highlights it and opens a clear summary of that date, rate type, adult price, and child price before the guest continues through the existing booking flow.
 
 ## Handoff block
@@ -276,4 +276,7 @@ These are the questions most likely to change the build. Replace each assumption
   - **Verified in the browser** (sample overrides added temporarily, then removed): prices and labels match the resolver. At 375px the calendar fits with no horizontal scroll and 45×56px cells. The Step 2 total reconciles, and the selection survives Back.
   - **Not yet verified:** a real booking submission (so the PRICE_CHANGED path and the snapshot writes are untested against a database), a screen-reader pass, a devtools-throttled closed-date failure, and the Stage 4 matrix.
   - **Found in passing, unchanged:** `createDayUseBookingAdmin` stores no `totalPriceCents`. That is existing behaviour, left as is.
-
+- 2026-10-13 — Pricing model changed after this plan was written (commits on 2026-10-13, not run through this plan's stages).
+  - The base rate is now per weekday: 1,100 EGP per adult on weekdays (`adultPriceCents`, labelled Best value) and 1,500 EGP on weekend days (`weekendAdultPriceCents` and `weekendDays`, labelled Regular). An exact `dateOverrides` entry still wins over both. `resolveDayUseRate` in `lib/pricing.ts` is still the single resolver.
+  - Group discount: parties of `minAdults` (3) or more adults get a fixed amount off per adult, set per rate type in `groupDiscount.perAdultCents`. It is carried on the rate and in the booking snapshot.
+- 2026-12-21 — Status check. `prisma migrate status` reports all 53 migrations applied, including `20260930130000_day_use_rate_snapshots`. Whether `npm run backfill-day-use-rates -- --apply` was run for legacy bookings has not been checked. Still open from 2026-09-30: a real booking submission (PRICE_CHANGED path and snapshot writes), a screen-reader pass, the throttled closed-date failure, and the Stage 4 matrix, which now needs weekday, weekend, override and group-discount cases.

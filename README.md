@@ -1,39 +1,27 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Fins
 
-## Getting Started
+Operations app for Fins, a kitesurfing centre, beach club and restaurant near Ain Sokhna, Egypt. It runs bookings, day use, kitesurfing lessons, rentals and inventory, orders and payments, the wallet ledger, accounting, and the public site.
 
-First, run the development server:
+- **Product context** (users, booking flow, principles): [`PRODUCT.md`](PRODUCT.md)
+- **Architecture and conventions** for contributors and coding agents: [`CLAUDE.md`](CLAUDE.md) / [`AGENTS.md`](AGENTS.md)
+- **Design system**: [`.claude/design-system/MASTER.md`](.claude/design-system/MASTER.md), with per-page overrides in `.claude/design-system/pages/`
+
+## Stack
+
+Next.js (App Router, server actions) · Prisma on Neon Postgres · NextAuth v4 · shadcn/ui + Tailwind v4 · Resend + React Email · Flash payment gateway · Vercel (hosting and cron)
+
+## Getting started
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install          # also runs prisma generate
+npm run dev          # http://localhost:3000
+npm test -- --run    # Vitest unit tests (lib/**/*.test.ts)
+npm run lint
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Needs a `.env` with `DATABASE_URL` (and `DATABASE_URL_UNPOOLED`), `NEXTAUTH_SECRET`, `NEXTAUTH_URL`, `RESEND_API_KEY`, and the `FLASH_*` gateway settings read in `lib/flash.ts`.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
-
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
-
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+`npm run build` runs `prisma migrate deploy` first, so it applies pending migrations to the database in `DATABASE_URL`.
 
 # Database Documentation
 
@@ -61,7 +49,7 @@ Key fields:
 
 - `email` (unique)
 - `password`
-- `role` (`ADMIN`, `STAFF`, `ACCOUNTANT`, `INSTRUCTOR`, `KITER`, `OWNER`, `MEMBER`)
+- `role` (`ADMIN`, `STAFF`, `ACCOUNTANT`, `INSTRUCTOR`, `KITER`, `OWNER`, `MEMBER`, `DAYPASS`, `RECEPTION`)
 
 Relations:
 
@@ -246,9 +234,6 @@ Stock movement audit (`IN`, `OUT`, `ADJUSTMENT`, etc.), optional actor.
 - After full cutover, use wallet/ledger as single source of truth for credit balances.
 - Add DB constraints/indexes for fast lookups on `userId`, `walletId`, `occurredAt`.
 
-## Booking procedure
+## Bookings
 
-- table: Booking date, Name, Phone number, Number of people
-- booking form
-- create a table for bookings
-- create a table to show total nr of booking on date ( filter the date that would only show future dates)
+`Booking` holds guest bookings for every service sold (the `service` field; see `PRODUCT.md`). Status changes go through `lib/bookings/lifecycle/`; payment deadlines live in `lib/bookings/payment-window.ts`, and the hourly cron at `app/api/cron/cancel-expired-bookings` expires overdue ones. See `PRODUCT.md` for the status flow.
