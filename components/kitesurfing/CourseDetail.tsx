@@ -1,5 +1,6 @@
 import Image, { StaticImageData } from "next/image";
 import Link from "next/link";
+import { Clock, Flag, Wind } from "lucide-react";
 import BookCourseLink from "@/components/kitesurfing/BookCourseLink";
 import type { CourseSlug } from "@/lib/booking-url";
 
@@ -106,30 +107,184 @@ export function InfoCard({ title, items }: { title: string; items: string[] }) {
   );
 }
 
+export type CourseFlowStep = {
+  title: string;
+  description: string;
+  /** Time for this step as a guest reads it ("2 h private · 2 h 40 min group"). */
+  duration?: string;
+};
+
+export type CourseFlowMilestone = {
+  title: string;
+  description: React.ReactNode;
+};
+
+type FlowMilestoneStop = CourseFlowMilestone & { duration?: never };
+
+type FlowStop =
+  | ({ kind: "step"; number: number } & CourseFlowStep)
+  | ({ kind: "before" } & FlowMilestoneStop)
+  | ({ kind: "after" } & FlowMilestoneStop);
+
+/*
+ * The course as a vertical timeline: an optional "before" stop, the numbered
+ * steps, an optional "after" stop. Vertical at every width — beside the sticky
+ * aside the reading column is ~650px, too narrow for five stops in a row.
+ *
+ * The rail is a groove pressed into the base. With `inWater`, the stretch from
+ * the first step onward is filled in the primary: everything before it is on
+ * land, everything after it is on the water, ending at the filled "after" disc.
+ * The fill draws itself on scroll where scroll-driven animation is supported
+ * (.course-water in globals.css) and is simply drawn everywhere else.
+ */
 export function CourseFlow({
   title,
   steps,
+  stepLabel = "Step",
+  note,
+  before,
+  after,
+  inWater = false,
 }: {
   title: string;
-  steps: { step: string; title: string; description: string }[];
+  steps: CourseFlowStep[];
+  /** Read before each step's title by screen readers ("Session 1: …"). */
+  stepLabel?: string;
+  note?: string;
+  before?: CourseFlowMilestone;
+  after?: CourseFlowMilestone;
+  inWater?: boolean;
+}) {
+  const stops: FlowStop[] = [
+    ...(before ? [{ kind: "before" as const, ...before }] : []),
+    ...steps.map((s, i) => ({ kind: "step" as const, number: i + 1, ...s })),
+    ...(after ? [{ kind: "after" as const, ...after }] : []),
+  ];
+
+  return (
+    <section aria-labelledby="course-flow-title">
+      <h2
+        id="course-flow-title"
+        className="text-xl md:text-2xl font-[600] text-neu-fg"
+      >
+        {title}
+      </h2>
+      {note && (
+        <p className="mt-2 max-w-[40em] text-[0.95rem] leading-7 text-neu-muted font-[400]">
+          {note}
+        </p>
+      )}
+
+      <ol className="mt-8">
+        {stops.map((stop, i) => {
+          const isLast = i === stops.length - 1;
+          const water = inWater && stop.kind === "step";
+          return (
+            <li
+              key={`${stop.kind}-${stop.title}`}
+              className={`relative grid grid-cols-[2.75rem_minmax(0,1fr)] gap-x-4 md:gap-x-5 ${
+                isLast ? "" : "pb-9 md:pb-10"
+              }`}
+            >
+              {/* Connector from this stop's disc to the next one's; both ends
+                  sit under the discs, so the seams never show. */}
+              {!isLast && (
+                <span
+                  aria-hidden="true"
+                  className="absolute left-4 top-[1.375rem] -bottom-[1.375rem] w-3 rounded-full bg-neu-inset shadow-neu-inset-sm"
+                >
+                  {water && (
+                    <span className="course-water absolute inset-x-[3px] inset-y-0 rounded-full bg-neu-primary" />
+                  )}
+                </span>
+              )}
+
+              <FlowMarker stop={stop} />
+
+              <div className="pt-2">
+                <h3 className="text-lg font-[600] leading-7 text-neu-fg [text-wrap:balance]">
+                  {stop.kind === "step" && (
+                    <span className="sr-only">
+                      {stepLabel} {stop.number}:{" "}
+                    </span>
+                  )}
+                  {stop.title}
+                </h3>
+                {stop.duration && (
+                  <p className="mt-2 flex w-fit items-center gap-1.5 rounded-full bg-neu-inset/45 px-3 py-1 text-[0.8125rem] font-[600] leading-5 text-neu-fg">
+                    <Clock aria-hidden="true" className="size-3.5 shrink-0" />
+                    {stop.duration}
+                  </p>
+                )}
+                <p
+                  className={`mt-2 text-[0.95rem] leading-7 font-[400] ${
+                    stop.kind === "after" ? "text-neu-fg" : "text-neu-muted"
+                  }`}
+                >
+                  {stop.description}
+                </p>
+              </div>
+            </li>
+          );
+        })}
+      </ol>
+    </section>
+  );
+}
+
+/* Land is pressed into the surface, each step is raised out of it, and the
+   finish is the one filled disc — the payoff the course is bought for. */
+function FlowMarker({ stop }: { stop: FlowStop }) {
+  const disc =
+    "relative z-10 flex size-11 shrink-0 items-center justify-center rounded-full";
+
+  if (stop.kind === "before") {
+    return (
+      <span
+        aria-hidden="true"
+        className={`${disc} bg-neu-inset text-neu-muted shadow-neu-inset-sm`}
+      >
+        <Wind className="size-5" strokeWidth={2} />
+      </span>
+    );
+  }
+
+  if (stop.kind === "after") {
+    return (
+      <span
+        aria-hidden="true"
+        className={`${disc} bg-neu-primary text-neu-fg shadow-neu-sm`}
+      >
+        <Flag className="size-5" strokeWidth={2} />
+      </span>
+    );
+  }
+
+  return (
+    <span
+      aria-hidden="true"
+      className={`${disc} bg-neu-base text-[1.0625rem] font-[700] tabular-nums text-neu-primary-ink shadow-neu-sm`}
+    >
+      {stop.number}
+    </span>
+  );
+}
+
+/** An inline link inside timeline copy. */
+export function FlowLink({
+  href,
+  children,
+}: {
+  href: string;
+  children: React.ReactNode;
 }) {
   return (
-    <section className="neu-raised-sm rounded-3xl p-6 md:p-8">
-      <h2 className="text-xl md:text-2xl font-[600] text-neu-fg">{title}</h2>
-      <div className="mt-6 grid gap-4 md:grid-cols-3">
-        {steps.map(({ step, title: stepTitle, description }) => (
-          <div key={step} className="rounded-2xl bg-neu-inset/45 p-5">
-            <p className="text-[0.8125rem] font-[600] text-neu-primary-ink">
-              Step {Number(step)}
-            </p>
-            <h3 className="mt-3 text-lg font-[600] text-neu-fg">{stepTitle}</h3>
-            <p className="mt-2 text-sm leading-7 text-neu-muted font-[400]">
-              {description}
-            </p>
-          </div>
-        ))}
-      </div>
-    </section>
+    <Link
+      href={href}
+      className="font-[600] text-neu-primary-ink underline decoration-neu-primary-ink/40 decoration-[1.5px] underline-offset-[5px] transition-[text-decoration-color] duration-150 hover:decoration-neu-primary-ink"
+    >
+      {children}
+    </Link>
   );
 }
 

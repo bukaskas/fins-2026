@@ -339,6 +339,25 @@
   .season-fill { animation: none; }
 }
 
+/* Course timeline (CourseFlow): the water stretch of the rail draws itself
+   down as each segment scrolls past, so the line keeps pace with the reader.
+   Progressive only — without scroll-driven animation support, or with reduced
+   motion, the line is simply drawn in full. */
+@keyframes courseWaterFill {
+  from { clip-path: inset(0 0 100% 0 round 999px); }
+  to   { clip-path: inset(0 0 0 0 round 999px); }
+}
+
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .course-water {
+      animation: courseWaterFill linear both;
+      animation-timeline: view();
+      animation-range: cover 15% cover 45%;
+    }
+  }
+}
+
 /* Neumorphic surfaces — see .claude/design-system/MASTER.md */
 .neu-raised {
   background: var(--color-neu-base);

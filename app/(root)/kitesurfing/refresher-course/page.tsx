@@ -92,19 +92,16 @@ function RefresherCoursePage() {
           title="How the course flows"
           steps={[
             {
-              step: "01",
               title: "Skill check",
               description:
                 "We assess your current level and refresh the last skills you worked on to get you back in the flow.",
             },
             {
-              step: "02",
               title: "Speed & control",
               description:
                 "Practice managing kite power and controlling your speed so your rides become smooth and consistent.",
             },
             {
-              step: "03",
               title: "Riding upwind",
               description:
                 "Work on riding upwind and the independent skills you need to ride safely on your own.",
