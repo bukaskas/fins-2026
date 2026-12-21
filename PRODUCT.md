@@ -29,7 +29,7 @@ The operating reality this system is built around, which a generic booking SaaS 
 - **WhatsApp is the primary guest channel.** Staff send the private booking link over WhatsApp, and that page is the guest's real confirmation. The Resend email is secondary.
 - The desk's most frequent job on a single booking is **composing the next message to that guest** — a deposit request, a payment chase, arrival details, a confirmation.
 - One physical location. Currency is EGP. Working hours and daily capacity are business facts held in `lib/constants` (`DAILY_CAPACITY = 80` auto-closes a date for new bookings).
-- A booking moves through nine statuses (`PENDING`, `CONTACTED`, `UNDER_REVIEW`, `WAITING_PAYMENT`, `CONFIRMED`, `ARRIVED`, `DECLINED`, `NO_RESPONSE_EXPIRED`, `CANCELED`). Several carry real machinery: `WAITING_PAYMENT` starts an irreversible 24-hour auto-cancel clock swept by a cron route and mints a payment link; `CONFIRMED` can close the whole date at capacity.
+- A booking moves through ten statuses (`PENDING`, `CONTACTED`, `UNDER_REVIEW`, `WAITING_PAYMENT`, `CONFIRMED`, `ARRIVED`, `DECLINED`, `NO_RESPONSE_EXPIRED`, `CANCELED`, `EXPIRED`), and every change goes through `lib/bookings/lifecycle/`. Several carry real machinery: `CONTACTED` is set by the first contact logged on a pending booking; in `WAITING_PAYMENT` the guest generates their own payment link, which starts a 24-hour deadline (cut at the end of the booking day) swept by an hourly cron route; `CONFIRMED` can close the whole date at capacity; `EXPIRED` is set by the cron when the visit date passes on a booking that was still open.
 - Services sold: kitesurfing courses (beginner, intro, refresher, Pharaoh Airstyle), day use, restaurant, corporate bookings.
 
 ## Capabilities and Constraints
@@ -40,7 +40,7 @@ The operating reality this system is built around, which a generic booking SaaS 
 - `/bookings/<uuid>` is **deliberately public** (`proxy.ts:34`) so an unauthenticated guest can open their own booking. Any path with a further segment is staff-only.
 - Data layer is server actions in `lib/actions/*.actions.ts`; there is no REST or tRPC layer. Neon serverless Postgres via Prisma. NextAuth v4 credentials with 30-day JWT sessions.
 - Both phone and desktop are first-class targets for staff surfaces; neither is a degraded fallback.
-- No test runner is configured.
+- Tests are Vitest (`npm test`), covering pure logic in `lib/` (pricing, booking lifecycle, payment window, follow-ups). There are no component or end-to-end tests.
 
 ## Brand Commitments
 
